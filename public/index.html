@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formulário de Melhorias</title>
+
+    <!-- ============================================================
+         BLOCO 1 — IDENTIDADE VISUAL
+         Altere as cores aqui. Elas alimentam o Tailwind e o CSS.
+         ============================================================ -->
+    <script>
+        window.BRAND = {
+            primaria:      '#22c55e',  // cor de ação principal (enviar, slider)
+            primariaHover: '#16a34a',
+            primariaClara: '#dcfce7',  // fundo do ícone de sucesso
+            secundaria:      '#f59e0b',  // botão "Próximo" e barra de progresso
+            secundariaHover: '#d97706',
+            fundoHeader:   '#f4f6f8',
+            fundoPagina:   '#cbd5e1',
+            texto:         '#334155',
+            textoClaro:    '#64748b'
+        };
+
+        // Espelha as cores acima nas variáveis CSS (slider e fundo da página).
+        document.documentElement.style.setProperty('--cor-primaria', window.BRAND.primaria);
+        document.documentElement.style.setProperty('--fundo-pagina', window.BRAND.fundoPagina);
+    </script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Urbanist', 'sans-serif'] },
+                    colors: {
+                        marca: {
+                            primaria:      window.BRAND.primaria,
+                            primariaHover: window.BRAND.primariaHover,
+                            primariaClara: window.BRAND.primariaClara,
+                            secundaria:      window.BRAND.secundaria,
+                            secundariaHover: window.BRAND.secundariaHover,
+                            bg:            window.BRAND.fundoHeader,
+                            texto:         window.BRAND.texto,
+                            textoClaro:    window.BRAND.textoClaro
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --cor-primaria: #22c55e;
+            --cor-trilha: #e2e8f0;
+            --fundo-pagina: #cbd5e1;
+        }
+
+        body {
+            background-color: var(--fundo-pagina);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px 0;
+        }
+
+        /* ---- Slider (range) ---- */
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            background: transparent;
+            height: 8px;
+            border-radius: 4px;
+            outline: none;
+            position: relative;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: var(--cor-primaria);
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            position: relative;
+            z-index: 2;
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: var(--cor-trilha);
+            border-radius: 4px;
+        }
+
+        /* Firefox */
+        input[type=range]::-moz-range-thumb {
+            height: 24px;
+            width: 24px;
+            border: none;
+            border-radius: 50%;
+            background: var(--cor-primaria);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+        input[type=range]::-moz-range-track {
+            height: 8px;
+            background: var(--cor-trilha);
+            border-radius: 4px;
+        }
+
+        .range-filled {
+            position: absolute;
+            height: 8px;
+            background-color: var(--cor-primaria);
+            border-radius: 4px;
+            pointer-events: none;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 1;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    </style>
+</head>
+<body>
+    <div id="root" class="w-full max-w-3xl px-4 my-8"></div>
+
+    <script type="text/babel">
+        /* ============================================================
+           BLOCO 2 — CONFIGURAÇÃO
+           Textos, logo e endpoint.
+           ============================================================ */
+        const CONFIG = {
+            // Vazio = o form é servido pelo mesmo servidor da API.
+            // Se hospedar separado: "https://sua-api.exemplo.com"
+            API_URL: "",
+            ENDPOINT: "/api/respostas",
+
+            LOGO_SRC: "icone-colorido.png",
+            LOGO_FALLBACK: "https://placehold.co/300x100/transparent/22c55e?text=Logo",
+
+            TITULO: "Formulário de Melhorias",
+            SUBTITULO: "Queremos ouvir você para melhorar sua experiência na Wise Imob.",
+
+            SUCESSO_TITULO: "Respostas registradas!",
+            SUCESSO_TEXTO: "Obrigado por compartilhar sua opinião. Suas respostas são fundamentais para continuarmos melhorando sua experiência na Wise Imob!",
+
+            // Chamada comercial exibida depois do envio confirmado.
+            CTA: {
+                TITULO: "Desbloqueie ainda mais funções da Wise",
+                TEXTO: "Sua opinião nos mostra onde melhorar. Nosso time mostra o que a plataforma completa pode fazer pela operação da sua imobiliária.",
+                BOTAO: "Falar com o nosso time",
+                TELEFONE_EXIBICAO: "(85) 9 9114-5645",
+                TELEFONE_LINK: "+5585991145645",
+                WHATSAPP_URL: "https://wa.me/5585991145645",
+                // true = botão abre o WhatsApp | false = abre o discador
+                USAR_WHATSAPP: true
+            },
+
+            // Mostra o protocolo devolvido pelo banco. Ponha false para ocultar.
+            MOSTRAR_PROTOCOLO: true,
+
+            TOTAL_ETAPAS: 2,
+
+            // Teto de campos abertos, só para evitar abuso. Suba se quiser.
+            MAX_MELHORIAS: 10
+        };
+
+        /* ============================================================
+           BLOCO 3 — PERGUNTAS
+           "value" é o que vai para a API; "label" é o que o usuário lê.
+           ============================================================ */
+        const PERGUNTAS = {
+            melhorias: {
+                label: "O que podemos melhorar na sua experiência com a Wise Imob?",
+                ajuda: "Use um campo por ideia. Clique em “Adicionar outro ponto” para incluir mais.",
+                placeholder: "Escreva à vontade — não há limite de caracteres."
+            },
+            volumeAnalises: {
+                label: "Quantas análises a imobiliária envia pela Wise?",
+                opcoes: [
+                    { value: '0 a 5',   label: '0 a 5' },
+                    { value: '6 a 10',  label: '6 a 10' },
+                    { value: '11 a 15', label: '11 a 15' },
+                    { value: '16+',     label: '16 ou mais' }
+                ]
+            },
+            nota: {
+                label: "De 0 a 10, que nota você daria para a Wise?",
+                legendaMin: "0 (Muito ruim)",
+                legendaMax: "10 (Excelente)"
+            }
+        };
+
+        const ESTADO_INICIAL = {
+            // Identificação
+            nome: '',
+            email: '',
+            imobiliaria: '',
+
+            // Perguntas
+            melhorias: [''],      // array de textos livres
+            volumeAnalises: '',
+            nota: null            // 0 a 10; null = ainda não respondido
+        };
+
+        /* ============================================================
+           BLOCO 4 — COMPONENTES
+           Ficam FORA do App de propósito: dentro, o React remonta os
+           inputs a cada render e o slider perde o foco ao arrastar.
+           ============================================================ */
+
+        const CampoTexto = ({ label, name, value, onChange, tipo = 'text', placeholder = '', required = false }) => (
+            <div>
+                <label className="block text-sm font-semibold text-marca-texto mb-1">
+                    {label} {required && '*'}
+                </label>
+                <input
+                    type={tipo} name={name} value={value} onChange={onChange} required={required}
+                    placeholder={placeholder}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-marca-secundaria outline-none"
+                />
+            </div>
+        );
+
+        // Textarea que cresce sozinha e não tem maxLength.
+        const TextareaElastica = ({ value, onChange, placeholder, autoFoco = false }) => {
+            const ref = React.useRef(null);
+
+            const ajustarAltura = React.useCallback(() => {
+                const el = ref.current;
+                if (!el) return;
+                el.style.height = 'auto';
+                el.style.height = el.scrollHeight + 'px';
+            }, []);
+
+            React.useEffect(() => { ajustarAltura(); }, [value, ajustarAltura]);
+            React.useEffect(() => { if (autoFoco && ref.current) ref.current.focus(); }, [autoFoco]);
+
+            return (
+                <textarea
+                    ref={ref}
+                    value={value}
+                    onChange={(e) => { onChange(e.target.value); ajustarAltura(); }}
+                    placeholder={placeholder}
+                    rows={3}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-marca-primaria outline-none resize-none overflow-hidden min-h-[88px]"
+                ></textarea>
+            );
+        };
+
+        /* Lista de campos abertos.
+           - "Adicionar" fica bloqueado enquanto houver campo em branco.
+           - Cada campo extra pode ser removido; o primeiro não. */
+        const CamposAbertos = ({ pergunta, valores, onAlterar, onAdicionar, onRemover, max }) => {
+            const [indiceNovo, setIndiceNovo] = React.useState(-1);
+            const temBranco = valores.some(v => !v.trim());
+            const noLimite = valores.length >= max;
+            const podeAdicionar = !temBranco && !noLimite;
+
+            const adicionar = () => {
+                setIndiceNovo(valores.length);
+                onAdicionar();
+            };
+
+            return (
+                <div className="mb-8">
+                    <label className="block text-base sm:text-lg font-semibold text-marca-texto mb-1">
+                        {pergunta.label} *
+                    </label>
+                    <p className="text-xs sm:text-sm text-marca-textoClaro mb-4">{pergunta.ajuda}</p>
+
+                    <div className="space-y-3">
+                        {valores.map((valor, i) => (
+                            <div key={i} className="relative">
+                                <TextareaElastica
+                                    value={valor}
+                                    onChange={(v) => onAlterar(i, v)}
+                                    placeholder={pergunta.placeholder}
+                                    autoFoco={i === indiceNovo}
+                                />
+                                {valores.length > 1 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => onRemover(i)}
+                                        aria-label={`Remover ponto ${i + 1}`}
+                                        title="Remover este campo"
+                                        className="absolute top-2 right-2 w-8 h-8 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                                    >
+                                        <i className="fa-solid fa-xmark"></i>
+                                    </button>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                        <button
+                            type="button"
+                            onClick={adicionar}
+                            disabled={!podeAdicionar}
+                            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg font-semibold text-sm border-2 border-dashed transition-colors ${
+                                podeAdicionar
+                                    ? 'border-marca-primaria text-marca-primaria hover:bg-marca-primariaClara cursor-pointer'
+                                    : 'border-gray-200 text-gray-400 cursor-not-allowed'
+                            }`}
+                        >
+                            <i className="fa-solid fa-plus"></i> Adicionar outro ponto
+                        </button>
+
+                        {temBranco && !noLimite && (
+                            <span className="text-xs text-marca-textoClaro">
+                                Preencha o campo em branco para adicionar outro.
+                            </span>
+                        )}
+                        {noLimite && (
+                            <span className="text-xs text-marca-textoClaro">
+                                Limite de {max} campos atingido.
+                            </span>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // Campo fechado em formato de botões (radio).
+        const GrupoOpcoes = ({ pergunta, valor, onSelecionar }) => (
+            <div className="mb-8">
+                <label className="block text-base sm:text-lg font-semibold text-marca-texto mb-4">
+                    {pergunta.label} *
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+                    {pergunta.opcoes.map(op => (
+                        <button
+                            key={op.value}
+                            type="button"
+                            onClick={() => onSelecionar(op.value)}
+                            aria-pressed={valor === op.value}
+                            className={`py-3 px-2 rounded-lg font-bold text-sm sm:text-base border-2 transition-all duration-200 cursor-pointer ${
+                                valor === op.value
+                                    ? 'bg-marca-primaria border-marca-primaria text-white shadow-md'
+                                    : 'bg-white border-gray-200 text-gray-600 hover:border-marca-primaria hover:text-marca-primaria'
+                            }`}
+                        >
+                            {op.label}
+                        </button>
+                    ))}
+                </div>
+            </div>
+        );
+
+        /* Nota em barra de arrastar.
+           Enquanto não for tocado, mostra "—" e fica cinza, para não
+           registrar um 5 que o usuário nunca escolheu. */
+        const SliderNota = ({ pergunta, valor, onAlterar }) => {
+            const tocado = valor !== null;
+            const exibido = tocado ? valor : 5;
+            const percentual = (exibido / 10) * 100;
+
+            return (
+                <div className="mb-4">
+                    <div className="flex justify-between items-center mb-4 gap-4">
+                        <h3 className="text-base sm:text-lg font-semibold text-marca-texto leading-tight">
+                            {pergunta.label} *
+                        </h3>
+                        <div className={`text-xl sm:text-2xl font-black px-3 py-1 rounded-lg shadow-sm border border-gray-100 bg-white flex-shrink-0 ${
+                            tocado ? 'text-marca-texto' : 'text-gray-300'
+                        }`}>
+                            {tocado ? valor : '—'}
+                        </div>
+                    </div>
+
+                    <div className="relative pt-2 pb-2 w-full flex items-center">
+                        <div
+                            className="range-filled"
+                            style={{
+                                width: `calc(${percentual}% + ${(50 - percentual) * 0.2}px)`,
+                                backgroundColor: tocado ? undefined : '#cbd5e1'
+                            }}
+                        ></div>
+                        <input
+                            type="range" min="0" max="10" step="1"
+                            value={exibido}
+                            onChange={(e) => onAlterar(Number(e.target.value))}
+                            style={tocado ? undefined : { '--cor-primaria': '#94a3b8' }}
+                            className="w-full relative z-10"
+                        />
+                    </div>
+
+                    <div className="flex justify-between text-[10px] sm:text-xs font-semibold text-marca-textoClaro px-1 mt-1">
+                        <span>{pergunta.legendaMin}</span>
+                        <span>5</span>
+                        <span>{pergunta.legendaMax}</span>
+                    </div>
+
+                    {!tocado && (
+                        <p className="text-xs text-marca-textoClaro mt-3 text-center">
+                            Arraste a barra para dar sua nota.
+                        </p>
+                    )}
+                </div>
+            );
+        };
+
+        const BotoesNavegacao = ({ onVoltar, mostrarVoltar = true, textoAvancar = 'Próximo', enviando = false, ehEnvio = false }) => (
+            <div className="flex flex-col-reverse sm:flex-row gap-3 mt-8">
+                {mostrarVoltar && (
+                    <button type="button" onClick={onVoltar}
+                        className="w-full sm:w-1/3 py-3.5 rounded-lg font-bold bg-gray-200 hover:bg-gray-300 transition-colors cursor-pointer">
+                        Voltar
+                    </button>
+                )}
+                <button
+                    type="submit" disabled={enviando}
+                    className={`w-full ${mostrarVoltar ? 'sm:w-2/3' : ''} py-3.5 rounded-lg font-bold text-white transition-colors cursor-pointer flex justify-center items-center gap-2 ${
+                        ehEnvio
+                            ? (enviando ? 'bg-green-400' : 'bg-marca-primaria hover:bg-marca-primariaHover')
+                            : 'bg-marca-secundaria hover:bg-marca-secundariaHover'
+                    }`}
+                >
+                    {ehEnvio
+                        ? (enviando
+                            ? <><i className="fa-solid fa-circle-notch fa-spin"></i> Enviando...</>
+                            : <><i className="fa-solid fa-paper-plane"></i> {textoAvancar}</>)
+                        : <>{textoAvancar} <i className="fa-solid fa-arrow-right"></i></>}
+                </button>
+            </div>
+        );
+
+        const Cabecalho = ({ etapa }) => (
+            <div className="bg-marca-bg p-6 sm:p-8 border-b border-gray-200 text-center relative">
+                <div className="absolute top-0 left-0 w-full h-1 bg-marca-primaria"></div>
+
+                <div className="flex justify-center mb-4">
+                    <img
+                        src={CONFIG.LOGO_SRC}
+                        alt="Logo"
+                        className="h-12 object-contain"
+                        onError={(e) => { e.target.onerror = null; e.target.src = CONFIG.LOGO_FALLBACK; }}
+                    />
+                </div>
+
+                <h1 className="text-xl sm:text-2xl font-bold text-marca-texto mb-2">{CONFIG.TITULO}</h1>
+                <p className="text-sm sm:text-base text-marca-textoClaro">{CONFIG.SUBTITULO}</p>
+
+                <div className="flex justify-center items-center gap-2 mt-6">
+                    {Array.from({ length: CONFIG.TOTAL_ETAPAS }, (_, i) => i + 1).map(s => (
+                        <div key={s} className={`h-2 rounded-full transition-all duration-300 ${
+                            etapa >= s ? 'w-8 bg-marca-secundaria' : 'w-2 bg-gray-300'
+                        }`}></div>
+                    ))}
+                </div>
+            </div>
+        );
+
+        const TelaSucesso = ({ protocolo, onReiniciar }) => {
+            const cta = CONFIG.CTA;
+            const href = cta.USAR_WHATSAPP ? cta.WHATSAPP_URL : `tel:${cta.TELEFONE_LINK}`;
+
+            return (
+                <div className="bg-white rounded-2xl shadow-xl overflow-hidden animate-fade-in border-t-8 border-marca-primaria">
+
+                    {/* Confirmação */}
+                    <div className="p-8 sm:p-12 text-center">
+                        <div className="w-20 h-20 sm:w-24 sm:h-24 bg-marca-primariaClara rounded-full flex items-center justify-center mx-auto mb-6">
+                            <i className="fa-solid fa-check text-4xl text-marca-primaria"></i>
+                        </div>
+                        <h2 className="text-2xl sm:text-3xl font-bold text-marca-texto mb-4">{CONFIG.SUCESSO_TITULO}</h2>
+                        <p className="text-base sm:text-lg text-marca-textoClaro">{CONFIG.SUCESSO_TEXTO}</p>
+
+                        {CONFIG.MOSTRAR_PROTOCOLO && protocolo && (
+                            <p className="text-xs text-marca-textoClaro mt-5">
+                                Protocolo: <span className="font-mono font-semibold">{String(protocolo).slice(0, 8)}</span>
+                            </p>
+                        )}
+                    </div>
+
+                    {/* CTA comercial */}
+                    <div className="bg-marca-bg border-t border-gray-200 p-8 sm:p-10 text-center">
+                        <div className="inline-flex items-center gap-2 bg-marca-primariaClara text-marca-primariaHover text-xs font-bold uppercase tracking-wide px-3 py-1.5 rounded-full mb-4">
+                            <i className="fa-solid fa-bolt"></i> Conheça a Wise Imob
+                        </div>
+
+                        <h3 className="text-xl sm:text-2xl font-bold text-marca-texto mb-3">{cta.TITULO}</h3>
+                        <p className="text-sm sm:text-base text-marca-textoClaro max-w-xl mx-auto mb-7">{cta.TEXTO}</p>
+
+                        <a
+                            href={href}
+                            target={cta.USAR_WHATSAPP ? '_blank' : undefined}
+                            rel={cta.USAR_WHATSAPP ? 'noopener noreferrer' : undefined}
+                            className="inline-flex items-center justify-center gap-2 bg-marca-primaria hover:bg-marca-primariaHover text-white font-bold py-3.5 px-8 rounded-lg transition-colors w-full sm:w-auto"
+                        >
+                            <i className={cta.USAR_WHATSAPP ? 'fa-brands fa-whatsapp text-lg' : 'fa-solid fa-phone'}></i>
+                            {cta.BOTAO}
+                        </a>
+
+                        <a
+                            href={`tel:${cta.TELEFONE_LINK}`}
+                            className="block mt-4 text-base font-bold text-marca-texto hover:text-marca-primariaHover transition-colors"
+                        >
+                            {cta.TELEFONE_EXIBICAO}
+                        </a>
+                    </div>
+
+                    {/* Ação secundária */}
+                    <div className="px-8 py-5 text-center border-t border-gray-100">
+                        <button
+                            onClick={onReiniciar}
+                            className="text-sm font-semibold text-marca-textoClaro hover:text-marca-texto transition-colors cursor-pointer"
+                        >
+                            Enviar outra resposta
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        const Aviso = ({ mensagem }) => {
+            if (!mensagem) return null;
+            return (
+                <div className="mb-6 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                    <i className="fa-solid fa-circle-exclamation mt-0.5"></i>
+                    <span>{mensagem}</span>
+                </div>
+            );
+        };
+
+        /* ============================================================
+           BLOCO 5 — APLICAÇÃO
+           Etapa 1: Identificação | Etapa 2: Perguntas
+           ============================================================ */
+        const App = () => {
+            const [etapa, setEtapa] = React.useState(1);
+            const [enviando, setEnviando] = React.useState(false);
+            const [sucesso, setSucesso] = React.useState(false);
+            const [protocolo, setProtocolo] = React.useState(null);
+            const [erro, setErro] = React.useState('');
+            const [dados, setDados] = React.useState(ESTADO_INICIAL);
+
+            const aoAlterar = (e) => {
+                const { name, value } = e.target;
+                setDados(prev => ({ ...prev, [name]: value }));
+                if (erro) setErro('');
+            };
+
+            const definir = (campo, valor) => {
+                setDados(prev => ({ ...prev, [campo]: valor }));
+                if (erro) setErro('');
+            };
+
+            // ---- Campos abertos dinâmicos ----
+            const alterarMelhoria = (i, texto) => {
+                setDados(prev => {
+                    const lista = [...prev.melhorias];
+                    lista[i] = texto;
+                    return { ...prev, melhorias: lista };
+                });
+                if (erro) setErro('');
+            };
+
+            const adicionarMelhoria = () => {
+                setDados(prev => {
+                    if (prev.melhorias.some(m => !m.trim())) return prev;      // bloqueia em branco
+                    if (prev.melhorias.length >= CONFIG.MAX_MELHORIAS) return prev;
+                    return { ...prev, melhorias: [...prev.melhorias, ''] };
+                });
+            };
+
+            const removerMelhoria = (i) => {
+                setDados(prev => ({
+                    ...prev,
+                    melhorias: prev.melhorias.filter((_, idx) => idx !== i)
+                }));
+                if (erro) setErro('');
+            };
+
+            // ---- Validação por etapa ----
+            const validarEtapa = (n) => {
+                if (n === 1) {
+                    if (!dados.nome.trim() || !dados.imobiliaria.trim())
+                        return 'Preencha seu nome e a imobiliária.';
+                }
+                if (n === 2) {
+                    if (dados.melhorias.some(m => !m.trim()))
+                        return 'Preencha ou remova os campos de melhoria em branco.';
+                    if (!dados.volumeAnalises)
+                        return 'Selecione quantas análises a imobiliária envia pela Wise.';
+                    if (dados.nota === null)
+                        return 'Arraste a barra para dar sua nota de 0 a 10.';
+                }
+                return '';
+            };
+
+            const avancar = (e) => {
+                e.preventDefault();
+                const problema = validarEtapa(etapa);
+                if (problema) { setErro(problema); return; }
+                setErro('');
+                if (etapa < CONFIG.TOTAL_ETAPAS) {
+                    setEtapa(etapa + 1);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            };
+
+            const voltar = () => {
+                setErro('');
+                if (etapa > 1) {
+                    setEtapa(etapa - 1);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            };
+
+            const enviar = async (e) => {
+                e.preventDefault();
+                const problema = validarEtapa(2);
+                if (problema) { setErro(problema); return; }
+
+                setEnviando(true);
+                setErro('');
+
+                const payload = {
+                    ...dados,
+                    melhorias: dados.melhorias.map(m => m.trim()).filter(Boolean)
+                };
+
+                try {
+                    const resposta = await fetch(`${CONFIG.API_URL}${CONFIG.ENDPOINT}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const resultado = await resposta.json().catch(() => ({}));
+
+                    if (!resposta.ok) {
+                        const detalhe = resultado?.detalhes?.[0]?.mensagem || resultado?.erro;
+                        throw new Error(detalhe || 'Erro ao salvar.');
+                    }
+
+                    /* PADRÃO DE CONFIRMAÇÃO
+                       A tela de sucesso só aparece com prova de gravação.
+                       O back-end responde 201 com { sucesso: true, id, criadoEm },
+                       onde o "id" é o registro devolvido pelo banco. Sem esse id,
+                       tratamos como falha — melhor pedir reenvio do que dizer
+                       "registrado" para uma resposta que se perdeu. */
+                    if (resultado?.sucesso !== true || !resultado?.id) {
+                        throw new Error('Não conseguimos confirmar a gravação das suas respostas. Por favor, envie novamente.');
+                    }
+
+                    setProtocolo(resultado.id);
+                    setSucesso(true);
+                } catch (e) {
+                    console.error('Falha no envio:', e);
+                    setErro(e.message || 'Ocorreu um erro ao enviar. Tente novamente mais tarde.');
+                } finally {
+                    setEnviando(false);
+                }
+            };
+
+            if (sucesso) {
+                return <TelaSucesso protocolo={protocolo} onReiniciar={() => window.location.reload()} />;
+            }
+
+            return (
+                <div className="bg-white rounded-2xl shadow-xl overflow-hidden animate-fade-in w-full">
+                    <Cabecalho etapa={etapa} />
+
+                    <div className="p-6 sm:p-10">
+
+                        {/* ---------- ETAPA 1: Identificação ---------- */}
+                        {etapa === 1 && (
+                            <form onSubmit={avancar} className="animate-fade-in">
+                                <h2 className="text-xl font-bold text-marca-texto mb-6 border-b pb-2">1. Identificação</h2>
+                                <Aviso mensagem={erro} />
+
+                                <div className="space-y-5">
+                                    <CampoTexto
+                                        label="Seu Nome" name="nome" value={dados.nome} onChange={aoAlterar}
+                                        placeholder="Ex: João da Silva" required
+                                    />
+                                    <CampoTexto
+                                        label="Seu E-mail (Opcional)" name="email" tipo="email"
+                                        value={dados.email} onChange={aoAlterar}
+                                        placeholder="joao@empresa.com.br"
+                                    />
+                                    <CampoTexto
+                                        label="Imobiliária" name="imobiliaria"
+                                        value={dados.imobiliaria} onChange={aoAlterar}
+                                        placeholder="Ex: Imobiliária Central" required
+                                    />
+                                </div>
+
+                                <BotoesNavegacao mostrarVoltar={false} />
+                            </form>
+                        )}
+
+                        {/* ---------- ETAPA 2: Perguntas ---------- */}
+                        {etapa === 2 && (
+                            <form onSubmit={enviar} className="animate-fade-in">
+                                <h2 className="text-xl font-bold text-marca-texto mb-6 border-b pb-2">2. Suas respostas</h2>
+                                <Aviso mensagem={erro} />
+
+                                <CamposAbertos
+                                    pergunta={PERGUNTAS.melhorias}
+                                    valores={dados.melhorias}
+                                    onAlterar={alterarMelhoria}
+                                    onAdicionar={adicionarMelhoria}
+                                    onRemover={removerMelhoria}
+                                    max={CONFIG.MAX_MELHORIAS}
+                                />
+
+                                <GrupoOpcoes
+                                    pergunta={PERGUNTAS.volumeAnalises}
+                                    valor={dados.volumeAnalises}
+                                    onSelecionar={(v) => definir('volumeAnalises', v)}
+                                />
+
+                                <div className="bg-gray-50 p-5 sm:p-6 rounded-xl border border-gray-100 shadow-inner mb-2">
+                                    <SliderNota
+                                        pergunta={PERGUNTAS.nota}
+                                        valor={dados.nota}
+                                        onAlterar={(v) => definir('nota', v)}
+                                    />
+                                </div>
+
+                                <BotoesNavegacao
+                                    onVoltar={voltar}
+                                    textoAvancar="Enviar Respostas"
+                                    ehEnvio
+                                    enviando={enviando}
+                                />
+                            </form>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
